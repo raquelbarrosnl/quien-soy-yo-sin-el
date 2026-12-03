@@ -997,7 +997,8 @@ nav a b { color: var(--rose); font-size: 10.5px; flex-shrink: 0; }
   text-align: center;
 }
 
-.ns-brand-eyebrow {  display: inline-block;
+.ns-brand-eyebrow {
+  display: inline-block;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.26em;
@@ -1996,7 +1997,8 @@ document.querySelectorAll('[data-score]').forEach(button => {
         B:'La claridad emocional merece espacio. Escribe lo que pasó, lo que sientes y lo que necesitas; busca escucha profesional si el malestar es intenso.',
         C:'Los vínculos y el acompañamiento parecen clave ahora. Elige a una persona segura y hazle una invitación sencilla, sin esperar que una sola persona lo resuelva todo.',
         D:'Tu cuerpo, tu energía y tu disfrute deben salir del final de la lista. Prueba una actividad pequeña sin convertirla en otra obligación.'
-      }    };
+      }
+    };
     const labels = leaders.map(k => `<p><strong>${k} · ${counts[k]} respuestas</strong> — ${profiles[id][k]}</p>`).join('');
     result.innerHTML = `<h3>Tu resultado orientativo</h3><p>Distribución: A ${counts.A} · B ${counts.B} · C ${counts.C} · D ${counts.D}</p>${labels}<p><strong>Próximo paso:</strong> elige una acción pequeña, concreta y segura para los próximos siete días. En caso de empate, considera ambos temas; distintas necesidades pueden coexistir.</p>`;
     result.classList.add('show');
