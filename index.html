@@ -1946,23 +1946,11 @@ nav a b { color: var(--rose); font-size: 10.5px; flex-shrink: 0; }
 </main>
 <script>
 // Barra de progreso de lectura
-window.addEventListener('scroll', () => {
+window.addEventListener("scroll", () => {
   const docHeight = document.documentElement.scrollHeight - window.innerHeight;
   const scrolled = docHeight > 0 ? (window.scrollY / docHeight) * 100 : 0;
-  document.getElementById('bar').style.width = scrolled + '%';
-});
-
-// Persistencia automática de casillas y textos
-document.querySelectorAll('input[type="checkbox"][data-save]').forEach(cb => {
-  const key = 'rev_latam_' + cb.dataset.save;
-  cb.checked = localStorage.getItem(key) === 'true';
-  cb.addEventListener('change', () => localStorage.setItem(key, cb.checked));
-});
-
-document.querySelectorAll('textarea[data-text]').forEach(ta => {
-  const key = 'rev_latam_' + ta.dataset.text;
-  ta.value = localStorage.getItem(key) || '';
-  ta.addEventListener('input', () => localStorage.setItem(key, ta.value));
+  const bar = document.getElementById("bar");
+  if (bar) bar.style.width = scrolled + "%";
 });
 </script>
 <script>
@@ -2150,97 +2138,45 @@ document.querySelectorAll('[data-poll]').forEach(btn=>{
 })();
 </script>
 
-<style>
-#progress-tools{position:sticky;top:0;z-index:9999;background:#fff;border-bottom:1px solid #e8dfe2;padding:10px 14px;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;font:500 13px 'DM Sans',sans-serif;color:#55313d;box-shadow:0 2px 8px rgba(0,0,0,.06)}
-#progress-tools button{border:0;border-radius:22px;padding:9px 15px;background:#8B1E41;color:#fff;cursor:pointer;font:inherit}
-#progress-tools button.secondary{background:#f3e9ed;color:#6b243e;border:1px solid #e6cfd8}
-#progress-status{font-size:12px;color:#62545a}
-#progress-import{display:none}
-@media print{#progress-tools{display:none}}
-</style>
-<div id="progress-tools" role="region" aria-label="Guardar tu progreso">
-  <strong>Tu progreso</strong>
-  <span id="progress-status" aria-live="polite">Tus respuestas se guardan en este navegador.</span>
-  <button type="button" id="export-progress">Guardar una copia</button>
-  <button type="button" class="secondary" id="import-progress-button">Recuperar una copia</button>
-  <input type="file" id="progress-import" accept="application/json,.json">
-</div>
 <script>
-/* Guardado de respuestas de tests y reflexiones + copia portable del progreso.
-   El almacenamiento automático permanece en este navegador/dispositivo. */
+/* Guardado automático y silencioso: respuestas, casillas y reflexiones.
+   Los datos permanecen en este navegador y dispositivo. */
 (() => {
-  const PREFIX='rev_latam_';
-  const toolbar=document.getElementById('progress-tools');
-  if(toolbar) document.body.insertBefore(toolbar,document.body.firstChild);
-  const RADIO_PREFIX=PREFIX+'radio_';
-  const status=document.getElementById('progress-status');
-  const safeSet=(key,value)=>{
-    try{localStorage.setItem(key,value);return true;}
-    catch(e){if(status)status.textContent='No se pudo guardar. Descarga una copia de tu progreso.';return false;}
-  };
-  document.querySelectorAll('input[type="radio"][name]').forEach(input=>{
-    const key=RADIO_PREFIX+input.name;
-    if(localStorage.getItem(key)===input.value) input.checked=true;
-    input.addEventListener('change',()=>{
-      if(input.checked && safeSet(key,input.value) && status)
-        status.textContent='Progreso guardado automáticamente en este navegador.';
+  const PREFIX = 'rev_latam_';
+  const safeGet = key => { try { return localStorage.getItem(key); } catch (_) { return null; } };
+  const safeSet = (key, value) => { try { localStorage.setItem(key, value); } catch (_) {} };
+
+  document.querySelectorAll('input[type="radio"][name]').forEach(input => {
+    const key = PREFIX + 'radio_' + input.name;
+    if (safeGet(key) === input.value) input.checked = true;
+    input.addEventListener('change', () => {
+      if (input.checked) safeSet(key, input.value);
     });
   });
-  document.querySelectorAll('input[type="checkbox"][data-save]').forEach(input=>{
-    const key=PREFIX+input.dataset.save;
-    input.checked=localStorage.getItem(key)==='true';
-    input.addEventListener('change',()=>safeSet(key,input.checked?'true':'false'));
-  });
-  document.querySelectorAll('textarea[data-text]').forEach(input=>{
-    const key=PREFIX+input.dataset.text;
-    input.value=localStorage.getItem(key)||'';
-    input.addEventListener('input',()=>safeSet(key,input.value));
+
+  document.querySelectorAll('input[type="checkbox"][data-save]').forEach(input => {
+    const key = PREFIX + input.dataset.save;
+    input.checked = safeGet(key) === 'true';
+    input.addEventListener('change', () => safeSet(key, input.checked ? 'true' : 'false'));
   });
 
-  // Si un test estaba completo, reconstruye su devolución al volver a abrir la revista.
-  const pageY=window.scrollY;
-  for(let id=1;id<=8;id++){
-    const form=document.querySelector(`[data-quiz="test-${id}"]`);
-    const questions=form?[...form.querySelectorAll('.quiz-question')]:[];
-    if(questions.length && questions.every(q=>q.querySelector('input[type="radio"]:checked'))){
-      const button=document.querySelector(`[data-score="test-${id}"]`) ||
-        document.getElementById(`btn-test-${id}`);
-      if(button) button.click();
+  document.querySelectorAll('textarea[data-text]').forEach(input => {
+    const key = PREFIX + input.dataset.text;
+    input.value = safeGet(key) || '';
+    input.addEventListener('input', () => safeSet(key, input.value));
+  });
+
+  // Reconstruye automáticamente los resultados de tests ya completados.
+  const originalY = window.scrollY;
+  for (let id = 1; id <= 8; id++) {
+    const form = document.querySelector(`[data-quiz="test-${id}"]`);
+    const questions = form ? [...form.querySelectorAll('.quiz-question')] : [];
+    if (questions.length && questions.every(q => q.querySelector('input[type="radio"]:checked'))) {
+      const button = document.querySelector(`[data-score="test-${id}"]`) || document.getElementById(`btn-test-${id}`);
+      if (button) button.click();
     }
   }
-  window.scrollTo(0,pageY);
-
-  const collect=()=>{
-    const data={format:'quien-soy-yo-sin-el-progress',version:1,exportedAt:new Date().toISOString(),items:{}};
-    for(let i=0;i<localStorage.length;i++){
-      const key=localStorage.key(i);
-      if(key && key.startsWith(PREFIX)) data.items[key]=localStorage.getItem(key);
-    }
-    return data;
-  };
-  document.getElementById('export-progress').addEventListener('click',()=>{
-    const blob=new Blob([JSON.stringify(collect(),null,2)],{type:'application/json'});
-    const url=URL.createObjectURL(blob),a=document.createElement('a');
-    a.href=url;a.download='mi-progreso-quien-soy-yo-sin-el.json';
-    document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
-    status.textContent='Copia descargada. Guárdala en un lugar privado.';
-  });
-  const fileInput=document.getElementById('progress-import');
-  document.getElementById('import-progress-button').addEventListener('click',()=>fileInput.click());
-  fileInput.addEventListener('change',async()=>{
-    const file=fileInput.files&&fileInput.files[0];if(!file)return;
-    try{
-      const data=JSON.parse(await file.text());
-      if(data.format!=='quien-soy-yo-sin-el-progress'||!data.items||typeof data.items!=='object')
-        throw new Error('Archivo no válido');
-      Object.entries(data.items).forEach(([key,value])=>{
-        if(key.startsWith(PREFIX)&&typeof value==='string') localStorage.setItem(key,value);
-      });
-      status.textContent='Copia recuperada. Actualizando la revista…';
-      location.reload();
-    }catch(e){status.textContent='No se pudo recuperar esa copia. Comprueba que sea el archivo correcto.';}
-    finally{fileInput.value='';}
-  });
+  window.scrollTo(0, originalY);
 })();
 </script>
 
